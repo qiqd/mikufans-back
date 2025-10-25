@@ -1,0 +1,75 @@
+name: build-native-image.yml
+# .github/workflows/build-native-image.yml
+
+# 移除自动触发配置，只保留手动触发
+on:
+  workflow_dispatch: # 手动触发
+    inputs:
+      environment:
+        description: 'Build environment'
+        required: false
+        default: 'linux'
+        type: choice
+        options:
+          - 'linux'
+          - 'all'
+jobs:
+  build-linux:
+    runs-on: ubuntu-20.04
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Set up GraalVM JDK 21
+        uses: graalvm/setup-graalvm@v1
+        with:
+          java-version: '21'
+          distribution: 'graalvm'
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          native-image-job-reports: 'true'
+
+      - name: Build Native Image for Linux
+        run: |
+          ./mvnw clean package -Pnative -DskipTests
+
+      - name: Package as Docker Image
+        run: |
+          docker build -f Dockerfile.linux -t mikufans-back:linux .
+
+      - name: Save Docker Image
+        run: |
+          docker save mikufans-back:linux | gzip > mikufans-back-linux.tar.gz
+
+      - name: Upload Linux Artifact
+        uses: actions/upload-artifact@v3
+        with:
+          name: linux-native-image
+          path: mikufans-back-linux.tar.gz
+
+  create-release:
+    needs: [ build-linux ]
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master'
+    steps:
+      - name: Download All Artifacts
+        uses: actions/download-artifact@v3
+
+      - name: Create Release
+        uses: actions/create-release@v1
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          tag_name: v${{ github.run_number }}
+          release_name: Release v${{ github.run_number }}
+          draft: false
+          prerelease: false
+
+      - name: Upload Linux Release Asset
+        uses: actions/upload-release-asset@v1
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          upload_url: ${{ steps.create_release.outputs.upload_url }}
+          asset_path: ./linux-native-image/mikufans-back-linux.tar.gz
+          asset_name: mikufans-back-linux.tar.gz
+          asset_content_type: application/gzip
