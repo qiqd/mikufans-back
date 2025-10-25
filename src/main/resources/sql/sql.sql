@@ -1,0 +1,23 @@
+CREATE TABLE `user` (
+  `id` INT PRIMARY KEY AUTO_INCREMENT COMMENT '用户ID',
+  `name` VARCHAR(255) NOT NULL COMMENT '用户名',
+  `email` VARCHAR(255) NOT NULL COMMENT '邮箱',
+  `password` VARCHAR(255) NOT NULL COMMENT '密码',
+  `avatar` VARCHAR(255) COMMENT '头像URL',
+  `create_time` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `update_time` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间'
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='用户表';
+
+CREATE TABLE `history` (
+  `id` VARCHAR(255) PRIMARY KEY COMMENT '历史记录ID',
+  `sub_id` VARCHAR(255) COMMENT '订阅ID',
+  `is_love` TINYINT(1) NOT NULL DEFAULT 0 COMMENT '是否收藏(0:否,1:是)',
+  `video_url` VARCHAR(512) COMMENT '视频URL',
+  `name` VARCHAR(255) COMMENT '名称',
+  `name_cn` VARCHAR(255) COMMENT '中文名称',
+  `cover` VARCHAR(512) COMMENT '封面图片URL',
+  `episode_id` VARCHAR(255) COMMENT '剧集ID',
+  `episode_index` INT COMMENT '剧集索引',
+  `position` BIGINT COMMENT '播放位置(毫秒)',
+  `time` BIGINT COMMENT '观看时间戳'
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='观看历史表';
